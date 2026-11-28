@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ナ号時限計測機二一型丁</title>
+<title>時限計測機一一型</title>
 <style>
 * {
   box-sizing: border-box;
@@ -89,7 +89,7 @@ body {
   gap: 8px;
   margin-bottom: 16px;
 }
-button {
+button, .file-btn {
   -webkit-appearance: none;
   appearance: none;
   border-radius: 0;
@@ -103,14 +103,30 @@ button {
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
+  display: inline-block;
+  text-align: center;
 }
-button:hover {
+button:hover, .file-btn:hover {
   background-color: #efeae1;
   border-color: #262422;
 }
-button:active {
+button:active, .file-btn:active {
   background-color: #262422;
   color: #ffffff;
+}
+.file-btn {
+  position: relative;
+  overflow: hidden;
+}
+.file-btn input[type="file"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
 }
 button.active-mode {
   background-color: #262422;
@@ -198,6 +214,7 @@ button.active-mode {
   gap: 8px;
   margin-bottom: 4px;
   font-size: 0.8rem;
+  flex-wrap: wrap;
 }
 .audio-meta {
   display: flex;
@@ -209,7 +226,7 @@ button.active-mode {
 }
 .track-name {
   display: inline-block;
-  max-width: 260px;
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -220,6 +237,7 @@ button.active-mode {
 .btn-group {
   display: flex;
   gap: 5px;
+  align-items: center;
 }
 input[type="text"] {
   background-color: #f7f4ee;
@@ -259,7 +277,7 @@ input[type="text"]:focus {
 <body>
 <div class="frame">
   <div class="header">
-    <div class="title">時限計測機一一型改</div>
+    <div class="title">ナ号時限計測機二一型丁</div>
     <div class="lamps">
       <div class="lamp-unit">
         <span class="dot" id="lampRun"></span>
@@ -271,4 +289,146 @@ input[type="text"]:focus {
       </div>
       <div class="lamp-unit">
         <span class="dot" id="lampBgm"></span>
-        <span>音源
+        <span>音源</span>
+      </div>
+      <div class="lamp-unit">
+        <span class="dot" id="lampAlarm"></span>
+        <span>警報</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="mode-row">
+    <button type="button" id="btnWork" class="active-mode" onclick="setMode('work')">集中作業</button>
+    <button type="button" id="btnShort" onclick="setMode('short')">小休止</button>
+    <button type="button" id="btnLong" onclick="setMode('long')">大休止</button>
+  </div>
+
+  <div class="dial-box">
+    <div class="mode-caption" id="modeCaption">現在工程：集中作業（二十五分）</div>
+    <div class="time-display" id="timeDisplay">25:00</div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div class="ctrl-row">
+    <button type="button" class="btn-start" id="btnToggle" onclick="toggleTimer()">計測開始</button>
+    <button type="button" onclick="resetTimer()">計時初期化</button>
+    <button type="button" id="btnSound" onclick="toggleSound()">[音響:入]</button>
+  </div>
+
+  <div class="sub-panel">
+    <div class="sub-row">
+      <span>作業内容:</span>
+      <input type="text" id="taskText" class="task-input" placeholder="例：集中演習・課題処理...">
+    </div>
+
+    <div class="audio-block">
+      <div class="audio-head">
+        <span>作業音源: <span id="workTrackLabel" class="track-name">未選択</span></span>
+        <div class="btn-group">
+          <label class="file-btn">
+            [複数選択]
+            <input type="file" id="fileInputWork" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple>
+          </label>
+          <button type="button" onclick="nextTrack('work')">[次曲]</button>
+          <button type="button" onclick="resetChannel('work')">[頭出]</button>
+        </div>
+      </div>
+      <div class="audio-meta">
+        <span>曲順: <strong id="workIdxLabel">0/0</strong></span>
+        <span>経過: <strong id="workPosLabel">00:00:00</strong></span>
+      </div>
+    </div>
+
+    <div class="audio-block">
+      <div class="audio-head">
+        <span>休止音源: <span id="breakTrackLabel" class="track-name">未選択</span></span>
+        <div class="btn-group">
+          <label class="file-btn">
+            [複数選択]
+            <input type="file" id="fileInputBreak" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple>
+          </label>
+          <button type="button" onclick="nextTrack('break')">[次曲]</button>
+          <button type="button" onclick="resetChannel('break')">[頭出]</button>
+        </div>
+      </div>
+      <div class="audio-meta">
+        <span>曲順: <strong id="breakIdxLabel">0/0</strong></span>
+        <span>経過: <strong id="breakPosLabel">00:00:00</strong></span>
+      </div>
+    </div>
+
+    <div class="sub-row">
+      <span>時間設定（分）:</span>
+      <div>
+        作業 <input type="text" id="minWork" class="min-input" inputmode="numeric" maxlength="3" value="25" onchange="applyCustomMin()">
+        小休 <input type="text" id="minShort" class="min-input" inputmode="numeric" maxlength="2" value="5" onchange="applyCustomMin()">
+        大休 <input type="text" id="minLong" class="min-input" inputmode="numeric" maxlength="2" value="15" onchange="applyCustomMin()">
+      </div>
+    </div>
+    <div class="sub-row">
+      <span>完了回数: <strong id="doneCount">0</strong> 回</span>
+      <button type="button" onclick="clearCount()">[回数零化]</button>
+    </div>
+  </div>
+
+  <div class="status">
+    <span id="msg">&gt; 待機中（[複数選択]ヨリ音源ヲ指定可能）</span>
+    <span>[連続再生・位置記憶対応]</span>
+  </div>
+</div>
+
+<audio id="audioWork" preload="metadata"></audio>
+<audio id="audioBreak" preload="metadata"></audio>
+
+<script>
+var currentMode = "work";
+var totalSeconds = 25 * 60;
+var remainSeconds = 25 * 60;
+var endTimestamp = 0;
+var timerId = null;
+var alarmTimer = null;
+var isRunning = false;
+var completedWork = 0;
+var soundOn = true;
+var audioCtx = null;
+
+var channels = {
+  work: {
+    key: "work",
+    title: "作業音源",
+    el: document.getElementById("audioWork"),
+    input: document.getElementById("fileInputWork"),
+    trackLabel: document.getElementById("workTrackLabel"),
+    idxLabel: document.getElementById("workIdxLabel"),
+    posLabel: document.getElementById("workPosLabel"),
+    files: [],
+    index: 0,
+    objUrl: "",
+    storageKey: "",
+    pendingSeek: 0,
+    lastSavedSec: -1,
+    autoPlayNext: false
+  },
+  break: {
+    key: "break",
+    title: "休止音源",
+    el: document.getElementById("audioBreak"),
+    input: document.getElementById("fileInputBreak"),
+    trackLabel: document.getElementById("breakTrackLabel"),
+    idxLabel: document.getElementById("breakIdxLabel"),
+    posLabel: document.getElementById("breakPosLabel"),
+    files: [],
+    index: 0,
+    objUrl: "",
+    storageKey: "",
+    pendingSeek: 0,
+    lastSavedSec: -1,
+    autoPlayNext: false
+  }
+};
+
+function setStatus(txt) {
+  document.getElementById
