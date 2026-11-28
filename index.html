@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ナ号時限計測機二一型乙</title>
+<title>ナ号時限計測機二一型丁</title>
 <style>
 * {
   box-sizing: border-box;
@@ -22,7 +22,7 @@ body {
 }
 .frame {
   width: 100%;
-  max-width: 560px;
+  max-width: 600px;
   background-color: #ffffff;
   border: 1px solid #bfb8ac;
   padding: 22px;
@@ -97,8 +97,8 @@ button {
   border: 1px solid #bfb8ac;
   color: #262422;
   font-family: inherit;
-  font-size: 0.82rem;
-  padding: 8px 10px;
+  font-size: 0.8rem;
+  padding: 7px 10px;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -121,7 +121,7 @@ button.active-mode {
 .dial-box {
   background-color: #f7f4ee;
   border: 1px solid #262422;
-  padding: 24px 16px;
+  padding: 22px 16px;
   text-align: center;
   margin-bottom: 16px;
 }
@@ -185,6 +185,42 @@ button.active-mode {
 .sub-row:last-child {
   margin-bottom: 0;
 }
+.audio-block {
+  border: 1px solid #e5e0d6;
+  background-color: #ffffff;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+.audio-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+}
+.audio-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #5c564d;
+}
+.track-name {
+  display: inline-block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  color: #262422;
+  font-weight: bold;
+}
+.btn-group {
+  display: flex;
+  gap: 5px;
+}
 input[type="text"] {
   background-color: #f7f4ee;
   border: 1px solid #bfb8ac;
@@ -223,7 +259,7 @@ input[type="text"]:focus {
 <body>
 <div class="frame">
   <div class="header">
-    <div class="title">ナ号時限計測機二一型乙</div>
+    <div class="title">時限計測機一一型改</div>
     <div class="lamps">
       <div class="lamp-unit">
         <span class="dot" id="lampRun"></span>
@@ -235,423 +271,4 @@ input[type="text"]:focus {
       </div>
       <div class="lamp-unit">
         <span class="dot" id="lampBgm"></span>
-        <span>音源</span>
-      </div>
-      <div class="lamp-unit">
-        <span class="dot" id="lampAlarm"></span>
-        <span>警報</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="mode-row">
-    <button type="button" id="btnWork" class="active-mode" onclick="setMode('work')">集中作業</button>
-    <button type="button" id="btnShort" onclick="setMode('short')">小休止</button>
-    <button type="button" id="btnLong" onclick="setMode('long')">大休止</button>
-  </div>
-
-  <div class="dial-box">
-    <div class="mode-caption" id="modeCaption">現在工程：集中作業（二十五分）</div>
-    <div class="time-display" id="timeDisplay">25:00</div>
-    <div class="progress-track">
-      <div class="progress-fill" id="progressBar"></div>
-    </div>
-  </div>
-
-  <div class="ctrl-row">
-    <button type="button" class="btn-start" id="btnToggle" onclick="toggleTimer()">計測開始</button>
-    <button type="button" onclick="resetTimer()">計時初期化</button>
-    <button type="button" id="btnSound" onclick="toggleSound()">[音響:入]</button>
-  </div>
-
-  <div class="sub-panel">
-    <div class="sub-row">
-      <span>作業内容:</span>
-      <input type="text" id="taskText" class="task-input" placeholder="例：集中演習・課題処理...">
-    </div>
-    <div class="sub-row">
-      <span>音源経過: <strong id="bgmPos">00:00:00</strong></span>
-      <button type="button" onclick="resetBgm()">[音源頭出]</button>
-    </div>
-    <div class="sub-row">
-      <span>時間設定（分）:</span>
-      <div>
-        作業 <input type="text" id="minWork" class="min-input" inputmode="numeric" maxlength="3" value="25" onchange="applyCustomMin()">
-        小休 <input type="text" id="minShort" class="min-input" inputmode="numeric" maxlength="2" value="5" onchange="applyCustomMin()">
-        大休 <input type="text" id="minLong" class="min-input" inputmode="numeric" maxlength="2" value="15" onchange="applyCustomMin()">
-      </div>
-    </div>
-    <div class="sub-row">
-      <span>完了回数: <strong id="doneCount">0</strong> 回</span>
-      <button type="button" onclick="clearCount()">[回数零化]</button>
-    </div>
-  </div>
-
-  <div class="status">
-    <span id="msg">&gt; 待機中（音源: bgm.mp3）</span>
-    <span>[途中再開・背景動作対応]</span>
-  </div>
-</div>
-
-<!-- 固定音源ファイル（同じフォルダの bgm.mp3 を指定） -->
-<audio id="bgmPlayer" src="bgm.mp3" preload="metadata" loop></audio>
-
-<script>
-var currentMode = "work";
-var totalSeconds = 25 * 60;
-var remainSeconds = 25 * 60;
-var endTimestamp = 0;
-var timerId = null;
-var alarmTimer = null;
-var isRunning = false;
-var completedWork = 0;
-var soundOn = true;
-var audioCtx = null;
-
-var bgm = document.getElementById("bgmPlayer");
-
-function setStatus(txt) {
-  document.getElementById("msg").textContent = "> " + txt;
-}
-
-function setLamp(id, cls, on) {
-  var el = document.getElementById(id);
-  if (!el) return;
-  if (on) {
-    el.classList.add(cls);
-  } else {
-    el.classList.remove(cls);
-  }
-}
-
-function formatHms(sec) {
-  var s = Math.floor(sec || 0);
-  var h = Math.floor(s / 3600);
-  var m = Math.floor((s % 3600) / 60);
-  var r = s % 60;
-  var hh = h < 10 ? "0" + h : "" + h;
-  var mm = m < 10 ? "0" + m : "" + m;
-  var rr = r < 10 ? "0" + r : "" + r;
-  return hh + ":" + mm + ":" + rr;
-}
-
-bgm.addEventListener("timeupdate", function() {
-  document.getElementById("bgmPos").textContent = formatHms(bgm.currentTime);
-});
-
-bgm.addEventListener("play", function() {
-  setLamp("lampBgm", "white", true);
-});
-
-bgm.addEventListener("pause", function() {
-  setLamp("lampBgm", "white", false);
-});
-
-bgm.addEventListener("error", function() {
-  setLamp("lampBgm", "white", false);
-  setStatus("警告：音源ファイル（bgm.mp3）ガ見ツカリマセン");
-});
-
-function startBgmIfNeeded() {
-  if (!soundOn) return;
-  if (currentMode === "work") {
-    var p = bgm.play();
-    if (p && p.catch) {
-      p.catch(function() {
-        setStatus("音源再生待機（ファイル配置ヲ確認セヨ）");
-      });
-    }
-  } else {
-    bgm.pause();
-  }
-}
-
-function pauseBgmOnly() {
-  if (!bgm.paused) {
-    bgm.pause();
-  }
-}
-
-function resetBgm() {
-  playClick();
-  bgm.currentTime = 0;
-  document.getElementById("bgmPos").textContent = "00:00:00";
-  setStatus("音源再生位置ヲ最初（00:00:00）へ戻シマシタ");
-}
-
-function safeAudio() {
-  if (!soundOn) return null;
-  try {
-    if (!audioCtx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
-    return audioCtx;
-  } catch (e) {
-    return null;
-  }
-}
-
-function playClick() {
-  var ctx = safeAudio();
-  if (!ctx) return;
-  try {
-    var osc = ctx.createOscillator();
-    var gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(300, ctx.currentTime);
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.025);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.03);
-  } catch (e) {}
-}
-
-function playAlarmPattern() {
-  var ctx = safeAudio();
-  if (!ctx) return;
-  var pattern = [0, 0.16, 0.32, 0.56];
-  var durations = [0.09, 0.09, 0.09, 0.28];
-  for (var i = 0; i < pattern.length; i++) {
-    (function(offset, dur) {
-      try {
-        var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(740, ctx.currentTime + offset);
-        gain.gain.setValueAtTime(0.001, ctx.currentTime + offset);
-        gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + offset + 0.008);
-        gain.gain.setValueAtTime(0.2, ctx.currentTime + offset + dur - 0.01);
-        gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + offset + dur);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + offset);
-        osc.stop(ctx.currentTime + offset + dur + 0.01);
-      } catch (e) {}
-    })(pattern[i], durations[i]);
-  }
-}
-
-function toHalfDigits(str) {
-  var res = "";
-  for (var i = 0; i < str.length; i++) {
-    var c = str.charCodeAt(i);
-    if (c >= 65296 && c <= 65305) {
-      res += String.fromCharCode(c - 65248);
-    } else {
-      res += str.charAt(i);
-    }
-  }
-  return res;
-}
-
-function getModeMinutes(mode) {
-  var id = mode === "work" ? "minWork" : (mode === "short" ? "minShort" : "minLong");
-  var raw = toHalfDigits(document.getElementById(id).value.trim());
-  var num = parseInt(raw, 10);
-  if (isNaN(num) || num < 1) {
-    num = mode === "work" ? 25 : (mode === "short" ? 5 : 15);
-  }
-  if (num > 180) num = 180;
-  document.getElementById(id).value = num;
-  return num;
-}
-
-function stopAlarmBlink() {
-  if (alarmTimer) {
-    clearInterval(alarmTimer);
-    alarmTimer = null;
-  }
-  setLamp("lampAlarm", "red", false);
-}
-
-function updateDisplay() {
-  var m = Math.floor(remainSeconds / 60);
-  var s = remainSeconds % 60;
-  var mm = m < 10 ? "0" + m : "" + m;
-  var ss = s < 10 ? "0" + s : "" + s;
-  var str = mm + ":" + ss;
-  document.getElementById("timeDisplay").textContent = str;
-  document.title = str + " - ナ号時限計測機二一型乙";
-
-  var pct = totalSeconds > 0 ? (remainSeconds / totalSeconds) * 100 : 0;
-  document.getElementById("progressBar").style.width = pct + "%";
-}
-
-function finishCycle() {
-  if (timerId) {
-    clearInterval(timerId);
-    timerId = null;
-  }
-  isRunning = false;
-  remainSeconds = 0;
-  updateDisplay();
-
-  // 終了時にBGMを一時停止（再生位置は維持）
-  pauseBgmOnly();
-
-  document.getElementById("btnToggle").textContent = "計測開始";
-  setLamp("lampRun", "green", false);
-  setLamp("lampPause", "amber", false);
-
-  playAlarmPattern();
-  var blinkState = true;
-  setLamp("lampAlarm", "red", true);
-  alarmTimer = setInterval(function() {
-    blinkState = !blinkState;
-    setLamp("lampAlarm", "red", blinkState);
-  }, 350);
-
-  if (currentMode === "work") {
-    completedWork++;
-    document.getElementById("doneCount").textContent = completedWork;
-    if (completedWork % 4 === 0) {
-      setStatus("集中作業完了（累計" + completedWork + "回）大休止ヲ推奨");
-    } else {
-      setStatus("集中作業完了（累計" + completedWork + "回）小休止ヲ推奨");
-    }
-  } else {
-    setStatus("休止時間終了 次ノ集中作業へ移行セヨ");
-  }
-}
-
-function tickClock() {
-  if (!isRunning) return;
-  var diffMs = endTimestamp - Date.now();
-  var nextRemain = Math.ceil(diffMs / 1000);
-  if (nextRemain <= 0) {
-    finishCycle();
-  } else if (nextRemain !== remainSeconds) {
-    remainSeconds = nextRemain;
-    updateDisplay();
-  }
-}
-
-// iPadのスリープ解除時・タブ復帰時に即座に時刻を同期
-document.addEventListener("visibilitychange", function() {
-  if (!document.hidden && isRunning) {
-    tickClock();
-  }
-});
-
-function setMode(mode) {
-  playClick();
-  stopAlarmBlink();
-  pauseBgmOnly();
-
-  if (timerId) {
-    clearInterval(timerId);
-    timerId = null;
-  }
-  isRunning = false;
-  currentMode = mode;
-
-  document.getElementById("btnWork").className = mode === "work" ? "active-mode" : "";
-  document.getElementById("btnShort").className = mode === "short" ? "active-mode" : "";
-  document.getElementById("btnLong").className = mode === "long" ? "active-mode" : "";
-
-  var mins = getModeMinutes(mode);
-  totalSeconds = mins * 60;
-  remainSeconds = totalSeconds;
-
-  var label = mode === "work" ? "集中作業" : (mode === "short" ? "小休止" : "大休止");
-  document.getElementById("modeCaption").textContent = "現在工程：" + label + "（" + mins + "分）";
-  document.getElementById("btnToggle").textContent = "計測開始";
-
-  setLamp("lampRun", "green", false);
-  setLamp("lampPause", "amber", true);
-  updateDisplay();
-  setStatus(label + "モード設定完了（" + mins + "分）");
-}
-
-function applyCustomMin() {
-  if (!isRunning) {
-    setMode(currentMode);
-  }
-}
-
-function toggleTimer() {
-  playClick();
-  stopAlarmBlink();
-
-  if (isRunning) {
-    tickClock();
-    clearInterval(timerId);
-    timerId = null;
-    isRunning = false;
-    pauseBgmOnly();
-    document.getElementById("btnToggle").textContent = "計測再開";
-    setLamp("lampRun", "green", false);
-    setLamp("lampPause", "amber", true);
-    setStatus("計測一時停止（音源位置保持）");
-    return;
-  }
-
-  if (remainSeconds <= 0) {
-    var mins = getModeMinutes(currentMode);
-    totalSeconds = mins * 60;
-    remainSeconds = totalSeconds;
-  }
-
-  isRunning = true;
-  endTimestamp = Date.now() + remainSeconds * 1000;
-  document.getElementById("btnToggle").textContent = "一時停止";
-  setLamp("lampRun", "green", true);
-  setLamp("lampPause", "amber", false);
-
-  startBgmIfNeeded();
-
-  var task = document.getElementById("taskText").value.trim();
-  setStatus(task ? "計測中 [" + task + "]" : "計測作動中");
-
-  timerId = setInterval(tickClock, 250);
-}
-
-function resetTimer() {
-  playClick();
-  stopAlarmBlink();
-  pauseBgmOnly();
-
-  if (timerId) {
-    clearInterval(timerId);
-    timerId = null;
-  }
-  isRunning = false;
-  var mins = getModeMinutes(currentMode);
-  totalSeconds = mins * 60;
-  remainSeconds = totalSeconds;
-  document.getElementById("btnToggle").textContent = "計測開始";
-  setLamp("lampRun", "green", false);
-  setLamp("lampPause", "amber", true);
-  updateDisplay();
-  setStatus("計時初期化完了（音源位置ハ維持）");
-}
-
-function toggleSound() {
-  soundOn = !soundOn;
-  document.getElementById("btnSound").textContent = soundOn ? "[音響:入]" : "[音響:切]";
-  if (soundOn) {
-    playClick();
-    if (isRunning) startBgmIfNeeded();
-  } else {
-    pauseBgmOnly();
-  }
-}
-
-function clearCount() {
-  playClick();
-  completedWork = 0;
-  document.getElementById("doneCount").textContent = "0";
-  setStatus("完了回数ヲ零化シマシタ");
-}
-
-setLamp("lampPause", "amber", true);
-updateDisplay();
-</script>
-</body>
-</html>
+        <span>音源
